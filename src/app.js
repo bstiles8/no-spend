@@ -110,10 +110,14 @@ const openDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('no-spend',1);setT
 async function load(){
   idb??=await openDb();
   const got=await req(idb.transaction('main').objectStore('main').get('state')),s=got&&clean(got.s);
+  if(got&&!s)throw Error('unreadable');
   if(!s){rev=0;return false}
   S=s;rev=got.rev;return true}
+// A saved copy this version cannot read is set aside under another name, never written over, and the app starts clean.
+async function setAside(){const m=()=>idb.transaction('main','readwrite').objectStore('main'),got=await req(m().get('state'));await req(m().put(got,'unreadable'));rev=got.rev;
+  $('fileNote').textContent='The entries saved on this phone could not be read, so they were set aside. If you have a backup file, open it here.';return false}
 async function write(){
-  do{again=false;const next=Date.now()+Math.random(),tx=idb.transaction('main','readwrite'),m=tx.objectStore('main'),end=new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=()=>no(tx.error)});end.catch(()=>{});
+  let tries=0;do{again=false;if(++tries>5)throw Error('busy');const next=Date.now()+Math.random(),tx=idb.transaction('main','readwrite'),m=tx.objectStore('main'),end=new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=()=>no(tx.error)});end.catch(()=>{});
     // Another tab saved since this one read: show its copy instead of writing over it. If the saved copy is gone (site data cleared), write this one back.
     if(((await req(m.get('state')))?.rev||0)!==rev){tx.abort();if(await load()){goToday();draw();$('said').textContent='Changed in another tab. Showing the newest copy.';break}again=true;continue}
     m.put({rev:next,s:JSON.parse(JSON.stringify(S))},'state');await end;rev=next}while(again);warn('')}
@@ -127,9 +131,10 @@ const changed=save;
 addEventListener('beforeunload',e=>{if(saving)e.preventDefault()});
 
 // The first open writes the start date down, so Day 1 stays put from then on.
-load().then(had=>had?navigator.storage?.persist?.():save(),()=>warn('This browser is not keeping your entries. Open the app in Safari or Chrome, or use Save backup below.')).then(()=>{goToday();draw()});
+// Nothing can be tapped until the saved copy has been read, so an early tap is not lost.
+load().catch(e=>{if(e.message==='unreadable')return setAside();throw e}).then(had=>had?navigator.storage?.persist?.():save(),()=>warn('This browser is not keeping your entries. Open the app in Safari or Chrome, or use Save backup below.')).then(()=>{goToday();draw();document.querySelector('main').inert=false});
 setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 $('install').hidden=navigator.standalone||matchMedia('(display-mode: standalone)').matches||!/iPhone|iPad|iPod/.test(navigator.userAgent);
 // Keeps the app's own files on the phone so it opens with no signal. A newer version takes over on the spot if nothing has been tapped yet.
-if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;let used=false;addEventListener('pointerdown',()=>used=true,{once:true});
+if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;let used=false;for(const k of ['pointerdown','keydown'])addEventListener(k,()=>used=true,{once:true});
   navigator.serviceWorker.register('./sw.js');navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!used)location.reload()})}

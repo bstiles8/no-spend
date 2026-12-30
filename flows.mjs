@@ -129,6 +129,19 @@ const E=await fresh();P=await tab(E,'2027-01-03T09:00:00-05:00',()=>{indexedDB.o
 ok('when the phone will not save it says so',await P.locator('#warn').isVisible()&&(await t(P,'warn')).startsWith('This browser is not keeping your entries')&&await P.locator('#kept').isHidden());
 await P.fill('#price','9');await P.click('#nope');ok('and still works until closed',await t(P,'total')=='$9');await E.close();
 
+// A saved copy this version cannot read
+const F=await fresh();P=await tab(F,'2027-01-03T09:00:00-05:00');await P.fill('#price','9');await P.click('#nope');await kept(P);
+await P.evaluate(()=>new Promise(ok=>{const tx=idb.transaction('main','readwrite');tx.objectStore('main').put({rev:5,s:{start:'2027-01-01',days:{40:{}},wait:[]}},'state');tx.oncomplete=ok}));await P.close();
+P=await tab(F,'2027-01-03T09:05:00-05:00');await kept(P);
+ok('a saved copy it cannot read is set aside and the app still opens',(await t(P,'fileNote')).startsWith('The entries saved on this phone could not be read')&&await t(P,'total')=='$0'&&await P.evaluate(()=>req(idb.transaction('main').objectStore('main').get('unreadable')).then(u=>u.rev==5&&!!u.s.days[40])));
+await P.fill('#price','4');await P.click('#nope');await kept(P);await P.reload();await P.waitForFunction(()=>document.getElementById('grid').children.length==31);
+ok('and saving works again after that',await t(P,'total')=='$4'&&await P.evaluate(()=>!document.querySelector('main').inert));await F.close();
+// Nothing can be tapped before the saved copy is read
+const G=await fresh();P=await G.newPage();await P.addInitScript(()=>{const o=indexedDB.open.bind(indexedDB);indexedDB.open=(...a)=>{const r=o(...a);let h;Object.defineProperty(r,'onsuccess',{set(f){h=f},get(){return h}});r.addEventListener('success',e=>setTimeout(()=>h&&h.call(r,e),1500));return r}});
+await P.goto(url);await P.waitForSelector('#nope',{state:'attached'});
+ok('the page cannot be tapped while the saved copy is still being read',await P.evaluate(()=>document.querySelector('main').inert&&document.getElementById('grid').children.length==0));
+await P.waitForFunction(()=>document.getElementById('grid').children.length==31&&!document.querySelector('main').inert);ok('and can once it has',true);await G.close();
+
 ok('no page errors'+(errs.length?': '+errs.join(' | '):''),errs.length==0);
 }catch(e){out.push('STOPPED '+e.stack.split('\n').slice(0,4).join(' '))}
 finally{await B.close()}
