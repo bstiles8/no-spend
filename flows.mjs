@@ -22,6 +22,7 @@ ok('says when the 31 days start',(await t(P,'when')).startsWith('Your 31 days st
 ok('a day that has not come cannot be logged',await P.locator('#nope').isDisabled()&&await P.locator('#bought').isDisabled()&&await t(P,'said')=='This day hasn\'t come yet.');
 ok('no warning when saving works',await P.locator('#warn').isHidden()&&(await t(P,'kept')).startsWith('Saved on this phone'));
 ok('start date shows Jan 1',await P.inputValue('#start')=='2027-01-01'&&await P.inputValue('#time')=='19:00');
+ok('named No-Spend January with Captain No-Fun',await P.title()=='No-Spend January with Captain No-Fun'&&(await P.locator('h1').innerText()).replace(/\s+/g,' ')=='No-Spend January with Captain No-Fun');
 ok('first rule shown',await t(P,'rule')=='If you don\'t know your number, you don\'t know if you\'re sinking.');
 await over(P,'at 375');await snap(P);await kept(P);await P.close();
 
