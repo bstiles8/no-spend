@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Captain No-Fun No-Spend</title>
+<meta name="description" content="A 31-day no-spend tracker with Captain No-Fun. Log each day, see the money you kept.">
+<meta name="theme-color" content="#1d263f">
+<meta name="apple-mobile-web-app-title" content="No-Spend">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css"></head>
+<body>
+<header><div><img src="./captain.jpg" alt="" width="56" height="56"><div><h1>Captain No-Fun No-Spend</h1><small>31 days. Buy what you need. The rest gets a "Nope."</small></div></div></header>
+<main>
+<p id="warn" hidden></p>
+<section class="card"><div class="mute">Money kept</div><div class="big" id="total">$0</div><div class="mute" id="stats"></div></section>
+<section class="card"><h2 id="dayh">Day 1</h2><p class="mute" id="when" hidden></p><p class="serif" id="rule"></p>
+<input id="item" maxlength="200" placeholder="What tempted you?" aria-label="What tempted you" autocomplete="off">
+<input id="price" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder="Price $" aria-label="Price in dollars">
+<button type="button" class="nope" id="nope">Nope.</button>
+<div class="row gap"><button type="button" id="bought">I bought it</button><button type="button" id="clear">Clear day</button></div>
+<p class="mute" id="said" role="status"></p></section>
+<section class="card"><h2>The month</h2><div class="grid" id="grid"></div>
+<label for="start">Day 1 is</label><input type="date" id="start"></section>
+<section class="card"><h2>Daily reminder</h2><p class="mute">Puts a reminder in your calendar for each of the 31 days.</p>
+<label for="time">Remind me at</label><input type="time" id="time">
+<button type="button" id="ics">Add to iPhone Calendar</button>
+<a class="btn gap" id="gcal" target="_blank" rel="noopener">Add to Google Calendar</a>
+<p class="mute" id="icsNote" role="status"></p></section>
+<section class="card"><h2>48-hour wait list</h2><p class="mute">Want something? Park it here for two days first.</p>
+<div class="row"><input id="witem" maxlength="200" placeholder="Thing" aria-label="Thing to wait on" autocomplete="off"><input id="wprice" class="narrow" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder="$" aria-label="Its price in dollars"></div>
+<button type="button" id="wadd">Park it</button><p class="mute" id="waitNote" role="status"></p><ul id="wait"></ul></section>
+<section class="card"><h2>Your entries</h2><p class="mute" id="kept">Saved on this phone as you go. Nothing is sent anywhere.</p>
+<div class="row"><button type="button" id="save">Save backup</button><button type="button" id="load">Open backup</button></div><input type="file" id="file" accept=".json,application/json" hidden>
+<p class="mute" id="fileNote" role="status"></p>
+<p class="mute" id="install" hidden>On an iPhone, tap Share, then Add to Home Screen, and open it from that icon.</p>
+<p class="mute">All 25 money lessons: <a href="https://a.co/d/0gMmWoIZ" target="_blank" rel="noopener">Captain No-Fun on Money</a></p></section>
+</main>
+<dialog id="ask"><p id="askText"></p><div><button type="button" id="askYes" class="nope"></button><button type="button" id="askNo"></button></div></dialog>
+<script src="./rules.js"></script><script src="./app.js"></script>
+</body></html>
