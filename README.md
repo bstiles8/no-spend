@@ -1,4 +1,4 @@
-# Captain No-Fun No-Spend
+# No-Spend January with Captain No-Fun
 
 A 31-day no-spend tracker for the phone. Each day you log "Nope." or "I bought it" with what tempted you and its price. It adds up the money you kept, shows the month at a glance, gives a Captain's rule for each day, puts a daily reminder in your calendar, and holds a 48-hour wait list.
 

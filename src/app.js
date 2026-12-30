@@ -1,4 +1,4 @@
-// Captain No-Fun No-Spend. What you enter stays on this phone.
+// No-Spend January with Captain No-Fun. What you enter stays on this phone.
 const $=id=>document.getElementById(id);
 const DAYS=31,MAX=100000,MOST=200,SOON='This day hasn\'t come yet.',pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());

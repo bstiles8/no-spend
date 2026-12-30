@@ -6,7 +6,8 @@ h1,h2,.serif{font-family:Georgia,serif}
 header{background:var(--navy);color:var(--paper);padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
 header>div{max-width:448px;margin:0 auto;display:flex;gap:12px;align-items:center}
 header img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
-h1{font-size:19px;margin:0}
+h1{font-size:20px;line-height:1.2;margin:0}
+h1 span{display:block;font-size:15px;font-weight:400}
 header small{display:block;opacity:.85}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
 h2{font-size:18px;margin:0 0 10px}
