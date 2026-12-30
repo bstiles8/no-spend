@@ -11,9 +11,11 @@ header small{display:block;opacity:.85}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
 h2{font-size:18px;margin:0 0 10px}
 .big{font-size:36px;font-weight:700;font-family:Georgia,serif;overflow-wrap:anywhere}
-.row{display:flex;gap:10px}
-.row>*{flex:1;min-width:0}
-.row>.narrow{flex:.45}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 110px;min-width:0}
+.row>.narrow{flex:.45 1 70px}
+.row>input{margin-bottom:0}
+.row+button{margin-top:10px}
 .gap{margin-top:10px}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 input{width:100%;min-height:46px;font:inherit;padding:11px;border:1px solid #b9b09c;border-radius:10px;margin-bottom:10px;background:#fff;color:var(--ink)}
@@ -21,7 +23,7 @@ button,a.btn{font:inherit;font-weight:700;min-height:46px;padding:11px 12px;bord
 button:disabled{opacity:.45;cursor:default}
 button.nope{background:var(--red);border-color:var(--red);color:#fff;font-size:20px;font-family:Georgia,serif}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .grid button{min-height:44px;padding:0;border-color:#b9b09c;font-weight:400}
 .grid .n{background:var(--navy);border-color:var(--navy);color:#fff}
 .grid .s{background:var(--red);border-color:var(--red);color:#fff}

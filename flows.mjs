@@ -37,9 +37,11 @@ ok('bought is counted but adds no money kept',await t(P,'total')=='$12.50'&&awai
 await P.locator('#grid button').nth(0).click();await P.fill('#price','0.1');await P.click('#nope');await P.locator('#grid button').nth(1).click();await P.fill('#price','0.2');await P.click('#nope');await kept(P);
 ok('cents add up exactly',await t(P,'total')=='$12.80');
 await P.locator('#grid button').nth(4).click();ok('a future day cannot be logged',await P.locator('#nope').isDisabled()&&await t(P,'said')=='This day hasn\'t come yet.');
-await P.locator('#grid button').nth(2).click();ok('a logged day shows its entry',await P.inputValue('#item')=='singing santa'&&await P.inputValue('#price')=='12.5');
+await P.locator('#grid button').nth(2).click();ok('a logged day shows its entry',await P.inputValue('#item')=='singing santa'&&await P.inputValue('#price')=='12.50');
 const before=await state(P);
 await P.fill('#price','-9');await P.click('#nope');ok('a negative price is refused',(await t(P,'said')).startsWith('Type the price')&&await state(P)==before);
+for(const bad of ['1,250','1.005','abc','100000.01','12.5.0']){await P.fill('#price',bad);await P.click('#nope');ok('an unclear price ('+bad+') is refused',(await t(P,'said')).startsWith('Type the price')&&await state(P)==before)}
+await P.fill('#price','$12,50');await P.click('#nope');await kept(P);ok('a comma for cents and a dollar sign are understood',await state(P)==before&&await t(P,'said')=='Logged. Good haul.');
 await P.fill('#price','1e308');await P.click('#nope');ok('a huge price is refused',(await t(P,'said')).startsWith('Type the price')&&await state(P)==before);
 await P.fill('#price','12.50');
 
@@ -107,6 +109,11 @@ await Q.locator('#grid button').nth(3).click();await Q.fill('#item','tab two');a
 ok('a second tab shows the newest copy instead of writing over it',await t(Q,'said')=='Changed in another tab. Showing the newest copy.'&&await t(Q,'total')=='$17.80'&&await Q.evaluate(()=>!S.days[4]));
 await Q.locator('#grid button').nth(3).click();await Q.fill('#item','tab two');await Q.fill('#price','7');await Q.click('#nope');await kept(Q);await Q.reload();await Q.waitForFunction(()=>document.getElementById('grid').children.length==31);
 ok('and then saves on top of it',await t(Q,'total')=='$24.80');await Q.close();
+
+// A tap just after midnight, before the screen has caught up
+await P.close();P=await tab(C,'2027-01-07T23:59:50-05:00');await P.fill('#item','socks');await P.fill('#price','12.50');await P.click('#nope');await kept(P);
+await P.clock.setSystemTime(new Date('2027-01-08T00:00:05-05:00'));await P.click('#bought');await kept(P);
+ok('a tap just after midnight shows the new day instead of logging to it',await t(P,'said')=='It\'s a new day. This is Day 8.'&&await t(P,'dayh')=='Day 8 · Fri, Jan 8 (today)'&&await P.evaluate(()=>S.days[7].nope&&S.days[7].item=='socks'&&!S.days[8]));
 
 // After day 31
 await P.close();P=await tab(C,'2027-02-02T09:00:00-05:00');

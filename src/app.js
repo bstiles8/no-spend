@@ -12,8 +12,10 @@ const near=t=>Math.min(DAYS,Math.max(1,t));
 const goToday=()=>{was=today();sel=near(was)};
 const dayDate=n=>{const d=dateOf(S.start);d.setDate(d.getDate()+n-1);return d};
 const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
-// A price box read as dollars from 0 to 100,000, kept to the cent. Empty counts as 0. Anything else is null.
-function dollars(box){const t=box.value.trim(),n=t===''?0:Number(t);return box.validity.badInput||!Number.isFinite(n)||n<0||n>MAX?null:Math.round(n*100)/100}
+// A price box read as dollars and cents from 0 to 100,000. Empty counts as 0, and 12,50 is read as 12.50. Anything unclear, like 1,250, is null.
+function dollars(box){const t=box.value.trim().replace(/^\$\s*/,''),m=/^(\d{1,6})(?:[.,](\d{1,2}))?$/.exec(t),n=m?Number(m[1]+'.'+(m[2]||0)):t?NaN:0;return n<=MAX?n:null}
+const typed=p=>p?(Number.isInteger(p)?String(p):p.toFixed(2)):'';
+const PRICE='Type the price in dollars and cents, like 12.50, up to 100,000.';
 function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
 
 // Checks a saved copy or a backup file all the way through and returns a clean copy, or null if any part of it is wrong.
@@ -27,18 +29,18 @@ function clean(d){
     if(!/^([1-9]|[12]\d|3[01])$/.test(k)||!obj(v)||typeof v.nope!=='boolean'||!text(v.item)||!cash(v.price))return null;
     days[k]={nope:v.nope,item:v.item,price:Math.round(v.price*100)/100}}
   for(const w of d.wait){
-    if(!obj(w)||!text(w.item)||!w.item||!cash(w.price)||typeof w.at!=='number'||!Number.isFinite(w.at))return null;
-    wait.push({item:w.item,price:Math.round(w.price*100)/100,at:w.at})}
+    if(!obj(w)||!text(w.item)||!w.item||!cash(w.price)||typeof w.at!=='number'||!(w.at>=0))return null;
+    wait.push({item:w.item,price:Math.round(w.price*100)/100,at:Math.min(w.at,Date.now())})}
   return{start:d.start,time,days,wait}}
 
 // The day card. The two boxes are only refilled when the day changes or is logged, so a half-typed entry is not wiped.
-const draft=()=>{const d=S.days[sel];return $('item').value.trim()!==(d?d.item:'')||$('price').value!==(d&&d.price?String(d.price):'')};
+const draft=()=>{const d=S.days[sel];return $('item').value.trim()!==(d?d.item:'')||dollars($('price'))!==(d?d.price:0)};
 function drawDay(fill){
   const t=today(),d=S.days[sel],said=$('said'),when=$('when');
   $('dayh').textContent='Day '+sel+' · '+dayDate(sel).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+(sel===t?' (today)':'');
   when.textContent=t<1?'Your 31 days start '+dateOf(S.start).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'. To start sooner, change "Day 1 is" below.':t>DAYS?'Your 31 days are done.':'';when.hidden=!when.textContent;
   $('rule').textContent=RULES[sel-1];
-  if(fill){$('item').value=d?d.item:'';$('price').value=d&&d.price?d.price:''}
+  if(fill){$('item').value=d?d.item:'';$('price').value=d?typed(d.price):''}
   if(fill||said.textContent===SOON)said.textContent=sel>t?SOON:fill&&d?(d.nope?'Logged. Good haul.':'Logged. One bad haul doesn\'t sink the season.'):'';
   $('nope').disabled=$('bought').disabled=sel>t;$('clear').disabled=!d}
 function drawSums(){
@@ -49,9 +51,9 @@ function drawSums(){
   [...g.children].forEach((b,i)=>{const d=S.days[i+1];b.className=(d?(d.nope?'n':'s'):'')+(i+1===sel?' sel':'');b.setAttribute('aria-pressed',i+1===sel);b.setAttribute('aria-label','Day '+(i+1)+(d?(d.nope?', Nope':', bought'):''))})}
 function drawWait(){
   $('wait').replaceChildren(...S.wait.map(w=>{const left=Math.ceil((w.at+1728e5-Date.now())/36e5),li=document.createElement('li'),b=el('button','Remove');b.type='button';
-    b.onclick=()=>{S.wait=S.wait.filter(x=>x!==w);changed();drawWait()};li.append(el('span',w.item+(w.price?' '+money(w.price):'')+' · '+(left>0?left+' h to go':'Still want it?')),b);return li}))}
+    b.onclick=()=>{S.wait=S.wait.filter(x=>x!==w);$('waitNote').textContent='';changed();drawWait()};li.append(el('span',w.item+(w.price?' '+money(w.price):'')+' · '+(left>0?left+' h to go':'Still want it?')),b);return li}))}
 // The reminder runs 10 minutes from the chosen time, written the way calendars read it.
-function span(){const a=dateOf(S.start),[h,m]=S.time.split(':').map(Number),f=d=>iso(d).replace(/-/g,'')+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';a.setHours(h,m);return[f(a),f(new Date(+a+6e5))]}
+function span(){const [y,mo,d]=S.start.split('-').map(Number),[h,m]=S.time.split(':').map(Number),a=Date.UTC(y,mo-1,d,h,m),f=t=>new Date(t).toISOString().slice(0,19).replace(/[-:]/g,'');return[f(a),f(a+6e5)]}
 function drawLinks(){
   $('start').value=S.start;$('time').value=S.time;
   $('gcal').href='https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'No-Spend check-in with Captain No-Fun',dates:span().join('/'),recur:'RRULE:FREQ=DAILY;COUNT=31',details:'Want it? Nope. Log your day.'})}
@@ -60,14 +62,16 @@ function draw(){drawDay(true);drawSums();drawWait();drawLinks()}
 function tick(){const t=today();if(t!==was){const move=sel===near(was)&&!draft();if(move)sel=near(t);was=t;drawDay(move);drawSums()}drawWait()}
 
 function ask(text,yes,no){return new Promise(done=>{
-  const d=$('ask');if(!d.showModal)return done(confirm(text));$('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;
+  const d=$('ask');if(!d.showModal)return done(confirm(text));if(d.open)return done(false);$('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;
   const end=r=>{d.onclose=null;d.close();done(r)};
   // Closing it any other way counts as no. A close left over from the question before is ignored.
-  $('askYes').onclick=()=>end(true);$('askNo').onclick=()=>end(false);d.onclose=()=>{if(!d.open)done(false)};d.showModal()})}
+  $('askYes').onclick=()=>end(true);$('askNo').onclick=()=>end(false);d.onclose=()=>{if(!d.open)done(false)};d.showModal();$('askNo').focus()})}
 
 function log(nope){
-  tick();if(sel>today())return;
-  const price=dollars($('price'));if(price===null){$('said').textContent='Type the price as a number from 0 to 100,000, like 12.50.';return}
+  // If midnight passed since the screen was drawn, show the new day and let the tap be made again rather than log to a day that was not on screen.
+  const day=sel;tick();if(sel!==day){$('said').textContent='It\'s a new day. This is Day '+sel+'.';return}
+  if(sel>today())return;
+  const price=dollars($('price'));if(price===null){$('said').textContent=PRICE;return}
   S.days[sel]={nope,item:$('item').value.trim(),price};changed();drawDay(true);drawSums()}
 $('nope').onclick=()=>log(true);$('bought').onclick=()=>log(false);
 $('clear').onclick=()=>{delete S.days[sel];changed();drawDay(true);drawSums()};
@@ -77,7 +81,7 @@ $('start').onchange=async e=>{const v=e.target.value;
 $('time').onchange=e=>{if(/^([01]\d|2[0-3]):[0-5]\d$/.test(e.target.value)){S.time=e.target.value;changed()}drawLinks()};
 $('wadd').onclick=()=>{const item=$('witem').value.trim(),price=dollars($('wprice')),note=$('waitNote');
   if(!item)return $('witem').focus();
-  if(price===null){note.textContent='Type the price as a number from 0 to 100,000, like 12.50.';return}
+  if(price===null){note.textContent=PRICE;return}
   if(S.wait.length>=MOST){note.textContent='The list is full. Remove one first.';return}
   note.textContent='';S.wait.push({item,price,at:Date.now()});$('witem').value=$('wprice').value='';changed();drawWait()};
 
